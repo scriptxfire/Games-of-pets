@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Guess the Pet!</title>
+  <style>
+    body {
+      font-family: 'Comic Sans MS', cursive, sans-serif;
+      background: #f0f8ff;
+      text-align: center;
+      padding: 20px;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    h1 {
+      color: #ff6b6b;
+    }
+    #petImage {
+      width: 200px;
+      height: 200px;
+      object-fit: cover;
+      border: 4px solid #4ecdc4;
+      border-radius: 12px;
+      margin: 20px auto;
+      display: block;
+    }
+    .btn {
+      padding: 10px 20px;
+      margin: 8px;
+      font-size: 16px;
+      border: none;
+      border-radius: 8px;
+      background: #4ecdc4;
+      color: white;
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    .btn:hover {
+      background: #1a535c;
+    }
+    .btn:active {
+      transform: scale(0.95);
+    }
+    #status {
+      margin: 15px;
+      font-weight: bold;
+      min-height: 24px;
+    }
+    #petStats {
+      background: #fff;
+      padding: 12px;
+      border-radius: 10px;
+      margin: 20px auto;
+      display: inline-block;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+    .upgrade {
+      background: #ffbe0b;
+    }
+  </style>
+</head>
+<body>
+  <h1>🐾 Guess the Pet! 🐾</h1>
+
+  <div id="petStats">
+    <p>Your Pet: <span id="petName">Pup</span></p>
+    <p>Treats: <span id="treats">0</span> 🦴</p>
+    <p>Level: <span id="petLevel">1</span></p>
+  </div>
+
+  <img id="petImage" src="" alt="Pet image" />
+
+  <div id="status"></div>
+
+  <div id="choices"></div>
+
+  <button id="nextBtn" class="btn" style="display:none;">Next Pet!</button>
+  <button id="upgradeBtn" class="btn upgrade" onclick="upgradePet()">Upgrade Pet! (5 🦴)</button>
+
+  <script>
+    // Game data
+    const pets = [
+      { name: "Golden Retriever", image: "https://place-puppy.com/200x200" },
+      { name: "Persian Cat", image: "https://placekitten.com/200/200" },
+      { name: "Parrot", image: "https://placebear.com/200/200" },
+      { name: "Hamster", image: "https://place-puppy.com/200x201" },
+      { name: "Rabbit", image: "https://placekitten.com/201/200" }
+    ];
+
+    let treats = 0;
+    let petLevel = 1;
+    let petName = "Pup";
+    let currentPet = null;
+
+    // DOM elements
+    const petImageEl = document.getElementById("petImage");
+    const choicesEl = document.getElementById("choices");
+    const statusEl = document.getElementById("status");
+    const nextBtn = document.getElementById("nextBtn");
+    const treatsEl = document.getElementById("treats");
+    const petLevelEl = document.getElementById("petLevel");
+    const petNameEl = document.getElementById("petName");
+
+    // Start game
+    newRound();
+
+    function newRound() {
+      statusEl.textContent = "";
+      nextBtn.style.display = "none";
+      choicesEl.innerHTML = "";
+
+      // Pick random pet
+      currentPet = pets[Math.floor(Math.random() * pets.length)];
+
+      // Show image
+      petImageEl.src = currentPet.image + "?v=" + Date.now(); // cache buster
+
+      // Generate choices (1 correct + 3 wrong)
+      const wrongPets = pets.filter(p => p.name !== currentPet.name);
+      const choices = [currentPet.name];
+      while (choices.length < 4 && wrongPets.length > 0) {
+        const idx = Math.floor(Math.random() * wrongPets.length);
+        choices.push(wrongPets.splice(idx, 1)[0].name);
+      }
+      shuffle(choices);
+
+      // Render buttons
+      choices.forEach(choice => {
+        const btn = document.createElement("button");
+        btn.className = "btn";
+        btn.textContent = choice;
+        btn.onclick = () => checkAnswer(choice);
+        choicesEl.appendChild(btn);
+      });
+    }
+
+    function checkAnswer(guess) {
+      if (guess === currentPet.name) {
+        treats += 1;
+        statusEl.textContent = "✅ Correct! +1 Treat!";
+        statusEl.style.color = "green";
+      } else {
+        statusEl.textContent = "❌ Nope! It was a " + currentPet.name;
+        statusEl.style.color = "red";
+      }
+      updateUI();
+      nextBtn.style.display = "inline-block";
+    }
+
+    function updateUI() {
+      treatsEl.textContent = treats;
+      petLevelEl.textContent = petLevel;
+      petNameEl.textContent = petName;
+    }
+
+    nextBtn.onclick = newRound;
+
+    function upgradePet() {
+      if (treats >= 5) {
+        treats -= 5;
+        petLevel++;
+        // Simple name evolution
+        const names = ["Pup", "Buddy", "Champion", "Legend", "Mythical"];
+        if (petLevel - 1 < names.length) {
+          petName = names[petLevel - 1];
+        } else {
+          petName = "Ultra " + petName;
+        }
+        statusEl.textContent = "✨ Upgraded to Level " + petLevel + "! ✨";
+        statusEl.style.color = "#ff6b6b";
+        updateUI();
+      } else {
+        statusEl.textContent = "Not enough treats! Need 5 🦴";
+        statusEl.style.color = "orange";
+      }
+    }
+
+    // Fisher-Yates shuffle
+    function shuffle(array) {
+      for (let i = array.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [array[i], array[j]] = [array[j], array[i]];
+      }
+    }
+  </script>
+</body>
+</html>
